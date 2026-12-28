@@ -10,15 +10,6 @@ Singleton {
 
     property bool opened: false
 
-    // Заявка из лаунчера уведомлений: открыть попап этого уведомления.
-    // Control Center забирает заявку при открытии.
-    property var pendingNotification: null
-
-    function openNotification(item) {
-        root.pendingNotification = item;
-        root.open();
-    }
-
     function open() {
         ThemeLauncherState.close();
         AppLauncherState.close();

@@ -1,27 +1,28 @@
-# Arch Linux + Hyprland
+# Velora Arch
 
-> Готовая к работе система на Arch Linux с оконным менеджером Hyprland, темой `kanagawa-paper` и полным набором настроенных приложений.
+> Универсальное графическое окружение на Arch Linux: Hyprland (Lua), Quickshell, собственный механизм тем и набор приложений Velora.
 
 ![Russian](https://img.shields.io/badge/lang-Russian-1793d1) [![English](https://img.shields.io/badge/lang-English-lightgrey)](README.en.md)
 
-![status](https://img.shields.io/badge/status-active-brightgreen) ![Hyprland](https://img.shields.io/badge/Hyprland-0.55.4-blue) ![Arch](https://img.shields.io/badge/Arch-Rolling-1793d1)
+![status](https://img.shields.io/badge/status-active-brightgreen) ![Hyprland](https://img.shields.io/badge/Hyprland-0.57-blue) ![Arch](https://img.shields.io/badge/Arch-Rolling-1793d1)
 
 <!-- SYSTEM PARAMETERS -->
-<h2 align="left">💻 System parameters</h2>
+<h2 align="left">💻 Параметры системы</h2>
 
 <table>
 <tr>
 <td valign="top" width="55%">
 
 - **OS:** [**`Arch Linux`**](https://archlinux.org/)
-- **WM:** [**`Hyprland`**](https://hyprland.org/) (Wayland, 0.55+ на Lua)
-- **Bar / Popups / Notifications:** [**`Quickshell`**](https://quickshell.org/)
+- **WM:** [**`Hyprland`**](https://hyprland.org/) (Wayland, Lua API)
+- **Bar / Popups / Notifications / Launcher:** [**`Quickshell`**](https://quickshell.org/)
 - **Terminal:** [**`kitty`**](https://sw.kovidgoyal.net/kitty/)
-- **App Launcher:** [**`rofi`**](https://github.com/davatorium/rofi)
+- **App Launcher:** встроенный лаунчер Quickshell (Apps и Files)
 - **Lock / Idle:** [**`hyprlock`**](https://github.com/hyprwm/hyprlock) + [**`hypridle`**](https://github.com/hyprwm/hypridle)
 - **Wallpaper:** [**`awww`**](https://github.com/LGFae/awww)
 - **Shell:** [**`fish`**](https://fishshell.com/)
-- **Theme:** `kanagawa-paper`
+- **Темы:** `velora/appearance/theme.fish`, файлы `theme.conf`
+- **Приложения Velora:** Folio, Omatunes, Omaview, Mnemora, Papers
 
 </td>
 <td valign="top" width="45%">
@@ -32,46 +33,19 @@
 </tr>
 </table>
 
-<!-- GALLERY -->
-<a name="Gallery"></a>
-<h2 align="center">🖼️ Gallery</h2>
-
-<table>
-<tr>
-<td align="center" width="33%">
-  <img src="docs/screenshots/popups.png" alt="popups"><br>
-  <b>Popups</b>
-</td>
-<td align="center" width="33%">
-  <img src="docs/screenshots/rofi.png" alt="rofi"><br>
-  <b>Rofi</b>
-</td>
-</tr>
-<tr>
-<td align="center" width="33%">
-  <img src="docs/screenshots/hyprlock.png" alt="hyprlock"><br>
-  <b>Lock-screen</b>
-</td>
-<td align="center" width="33%">
-  <img src="docs/screenshots/cmus.png" alt="cmus"><br>
-  <b>cmus</b>
-</td>
-</tr>
-</table>
-
 <!-- TABLE OF CONTENTS -->
 <a name="Table-of-Contents"></a>
 
-# 📚 Table of Contents
+# 📚 Содержание
 
 + [Установка](#Installation)
   + [Установка Arch Linux](#Install-Arch-Linux)
   + [SSH-ключ для GitHub](#SSH-Key-for-GitHub)
-  + [Развёртывание сборки](#Install-Hyprland-Config)
+  + [Развёртывание Velora Arch](#Install-Hyprland-Config)
 + [О системе](#About-System)
   + [Архитектура](#Architecture)
   + [Возможности](#Features)
-  + [HotKeys](#HotKeys)
+  + [Горячие клавиши](#HotKeys)
   + [Установленные пакеты](#Packages)
 + [Дополнительно](#Additional)
   + [Монтирование дополнительного диска](#Mount-Disk)
@@ -127,20 +101,22 @@ git config --global user.email "12345678+github@users.noreply.github.com"
 ```
 
 <a name="Install-Hyprland-Config"></a>
-### 3. Развёртывание сборки
+### 3. Развёртывание Velora Arch
 
 ```bash
-# Клонировать репозиторий (целиком в ~/.config/hypr — включая точку входа hyprland.lua)
-git clone https://github.com/MrTrigraf/ArchLinux-Hyprland.git ~/.config/hypr
+# Клонировать репозиторий в ~/.config/hypr (включая точку входа hyprland.lua)
+git clone https://github.com/MrTrigraf/velora-arch.git ~/.config/hypr
 
-# Запустить bootstrap (от обычного пользователя, НЕ через sudo)
+# Запустить bootstrap Velora (от обычного пользователя, НЕ через sudo)
 cd ~/.config/hypr
-./bootstrap.sh
+./velora_bootstrap.sh
 ```
 
-> Если у тебя настроен SSH-ключ для GitHub — можно использовать `git@github.com:MrTrigraf/ArchLinux-Hyprland.git` вместо HTTPS-URL.
+> Если у тебя настроен SSH-ключ для GitHub — можно использовать `git@github.com:MrTrigraf/velora-arch.git` вместо HTTPS-URL.
 
-После завершения `bootstrap.sh` — выйти из tty (`exit`) и заново залогиниться. Fish автоматически запустит Hyprland через `exec start-hyprland`.
+`velora_bootstrap.sh` ставит пакеты, ставит Folio, Omatunes, Omaview и Mnemora из GitHub releases, настраивает MIME, симлинки, темы и системные сервисы. Корневой `bootstrap.sh` относится к v1 (`kanagawa-paper/`) и для Velora не используется.
+
+После завершения — выйти из TTY (`exit`) и заново войти в tty1. Fish автоматически запустит Hyprland через `exec start-hyprland`.
 
 [⬆ Back to the Top](#Table-of-Contents)
 
@@ -153,54 +129,61 @@ cd ~/.config/hypr
 <a name="Architecture"></a>
 <h3 align="center">🏗️ Архитектура</h3>
 
-- `hyprland.lua` — точка входа Hyprland (короткий `dofile` на активную тему)
-- `bootstrap.sh` — установка пакетов и создание симлинков
-- `kanagawa-paper/hypr/` — Lua-модули Hyprland (input, keybinds, windowrules, animations)
-- `kanagawa-paper/quickshell/` — статус-панель, попапы, уведомления (QML, Qt 6)
-- `kanagawa-paper/hypridle/`, `kanagawa-paper/hyprlock/` — sleep и lock (hyprlang)
-- `kanagawa-paper/rofi/` — лаунчер (`drun` + `files` + `ssh`)
-- `kanagawa-paper/kitty/`, `kanagawa-paper/fish/`, `kanagawa-paper/starship/`, `kanagawa-paper/cmus/` — конфиги приложений
-- `kanagawa-paper/theming/` — GTK / Qt / cursor / dconf
-- `kanagawa-paper/wallpaper/` — обои
+- `hyprland.lua` — точка входа Hyprland, подключает `velora/hypr/hyprland.lua`
+- `velora_bootstrap.sh` — установка пакетов, приложений Velora, MIME и симлинков
+- `velora/hypr/` — модули Hyprland: `keybindings.lua`, `windowrules.lua`, `visual.lua`, `theme.lua`, `monitors.lua`, `env.lua`, `misc.lua`, `layerrules.lua`
+- `velora/quickshell/` — бар, попапы, Control Center, лаунчеры, уведомления, менеджер мониторов, темы (QML, Qt 6)
+- `velora/appearance/` — скрипт `theme`, генераторы производных тем, `fontconfig`, GTK, Qt, курсоры, dconf
+- `velora/themes/` — темы `kanagawa-paper`, `nord`, `tokyo-night`
+- `velora/fish/`, `velora/kitty/`, `velora/starship/`, `velora/fastfetch/`, `velora/btop/`, `velora/hypridle/`, `velora/hyprlock/`, `velora/udiskie/`, `velora/gamemode/`, `velora/folio/`, `velora/mnemora/`, `velora/system-watchers/` — конфиги перечисленных компонентов
+- `kanagawa-paper/` — окружение v1, оставлено для отката
 
 [⬆ Back to the Top](#Table-of-Contents)
 
 <a name="Features"></a>
 <h3 align="center">🚀 Возможности</h3>
 
-- Hyprland 0.55+ на новом Lua API (не на устаревшем hyprlang).
-- Статус-панель, попапы и уведомления — собственная реализация на Quickshell, без Waybar / mako / nm-applet / blueman-applet.
-- Один репозиторий на две машины: laptop vs desktop split в `bootstrap.sh`.
-- Модульный конфиг — смена темы через правку одной строки в точке входа.
-- Тема `kanagawa-paper` — приглушённая палитра без неона.
+- Hyprland 0.57 на Lua API, Wayland без X-сервера.
+- Бар, попапы, Control Center, лаунчер приложений и файлов, уведомления, календарь и обои/темы на Quickshell.
+- Свой механизм тем: `theme.conf` в формате kitty, метаданные `##`, команда `theme` (`list`, `set`, `current`, `check`), транзакционный `theme set` с откатом и `flock`.
+- Управление мониторами: режимы, масштаб, поворот, позиции, отключение и включение, карта Layout, яркость (`brightnessctl` и `ddcutil`), ночной режим `hyprsunset`.
+- Уведомления с группами, историей, DnD и уведомлениями о разряде батареи.
+- Универсальная установка по модулям железа: батарея, подсветка, Bluetooth, GPU-переменные определяются автоматически.
+- Приложения Velora из GitHub releases: Folio (файлы), Omatunes (музыка), Omaview (картинки и видео), Mnemora (Markdown), Papers (PDF).
+- MIME по умолчанию: папки — Folio, музыка — Omatunes, картинки и видео — Omaview, Markdown — Mnemora, PDF — Papers.
 
 [⬆ Back to the Top](#Table-of-Contents)
 
 <a name="HotKeys"></a>
-<h3 align="center">⌨️ HotKeys</h3>
+<h3 align="center">⌨️ Горячие клавиши</h3>
 
-- **Терминал (kitty)** — `super + enter`
+- **Терминал (kitty)** — `super + return`
 - **kitty с nvim** — `super + n`
-- **Файловый менеджер (nautilus)** — `super + e`
-- **Браузер (firefox)** — `super + b`
-- **Лаунчер приложений (rofi)** — `super + r`
+- **Folio (файловый менеджер)** — `super + e`
+- **Firefox** — `super + b`
+- **Лаунчер приложений Quickshell** — `super + r`
+- **Окно обоев и тем** — `super + t`
+- **Control Center** — `super + c`
+- **Lock-screen (hyprlock)** — `super + shift + l`
+- **Reload Quickshell** — `super + ctrl + r`
+- **Omatunes** — `super + shift + p`
+- **Mnemora (заметки)** — `super + shift + m`
 - **Закрыть окно** — `super + q`
 - **Toggle float** — `super + v`
+- **Fullscreen** — `super + f`
+- **Pseudo tile** — `super + p`
 - **togglesplit (dwindle)** — `super + shift + j`
-- **Lock-screen (hyprlock)** — `super + shift + l`
-- **cmus в плавающем kitty** — `super + shift + p`
 - **Exit Hyprland** — `super + shift + r`
-- **Reload Quickshell** — `super + ctrl + r`
 - **Фокус окна (vim-style)** — `super + h / j / k / l`
-- **Переключить workspace** — `super + 1..5`
-- **Переместить окно на workspace** — `super + shift + 1..5`
-- **Скролл по workspaces** — `super + wheel`
+- **Переключить workspace** — `super + 1..5`, а для `6..0` при втором мониторе
+- **Переместить окно на workspace** — `super + shift + 1..5`, для `6..0` при втором мониторе
 - **Special workspace `magic`** — `super + s` / `super + shift + s`
+- **Скролл по workspaces** — `super + wheel`
 - **Drag / resize окна** — `super + lmb / rmb`
 - **Скриншот → буфер** — `print`
 - **Скриншот → файл** — `shift + print`
 
-Полный список — в `~/.config/hypr/kanagawa-paper/hypr/keybindings.lua`.
+Полный список — в `~/.config/hypr/velora/hypr/keybindings.lua`.
 
 [⬆ Back to the Top](#Table-of-Contents)
 
@@ -208,53 +191,45 @@ cd ~/.config/hypr
 <h3 align="center">📦 Установленные пакеты</h3>
 
 <details>
-<summary><b>📦 Pacman — общие (~58 шт)</b></summary>
+<summary><b>📦 Pacman — основные</b></summary>
 
-**Hyprland core + инфраструктура:**
-`hyprland` · `hyprlock` · `hyprshot` · `hypridle` · `hyprpolkitagent` · `xdg-desktop-portal-hyprland` · `xdg-desktop-portal-gtk` · `xorg-xwayland` · `qt5-wayland` · `qt6-wayland` · `qt5ct` · `qt6ct` · `lua` · `quickshell` · `awww`
+**Hyprland и инфраструктура:**
+`hyprland` · `hyprlock` · `hyprshot` · `hypridle` · `polkit` · `hyprpolkitagent` · `xdg-desktop-portal-hyprland` · `xdg-desktop-portal-gtk` · `xorg-xwayland` · `qt5-wayland` · `qt6-wayland` · `qt5ct` · `qt6ct` · `lua` · `awww` · `quickshell` · `hyprsunset`
 
-**Шрифты:** `noto-fonts` · `noto-fonts-emoji` · `ttf-jetbrains-mono-nerd`
+**Шрифты:** `noto-fonts` · `noto-fonts-cjk` · `noto-fonts-emoji` · `ttf-jetbrains-mono` · `ttf-nerd-fonts-symbols` · `ttf-nerd-fonts-symbols-common` · `ttf-liberation` · `ttf-dejavu` · `adwaita-fonts` · `gsfonts` · `xorg-fonts-misc`
 
-**Аудио:** `pipewire` · `pipewire-pulse` · `pipewire-jack` · `wireplumber` · `pavucontrol` · `playerctl`
+**Аудио:** `pipewire` · `pipewire-pulse` · `pipewire-jack` · `wireplumber` · `pavucontrol` · `playerctl` · `opus` · `alsa-lib`
 
-**GStreamer codecs:** `gst-plugins-base` · `gst-plugins-good` · `gst-plugins-bad` · `gst-plugins-ugly` · `gst-libav` · `gst-plugin-pipewire`
+**Оболочка и утилиты:** `fish` · `starship` · `lsd` · `less` · `fastfetch` · `btop` · `wl-clipboard` · `curl` · `jq` · `desktop-file-utils` · `xdg-utils` · `gtk-update-icon-cache` · `xdg-terminal-exec`
 
-**Shell и промпт:** `fish` · `starship` · `lsd`
-
-**CLI-утилиты:** `git` · `less` · `fastfetch` · `btop` · `wl-clipboard`
-
-**Лаунчер:** `rofi`
-
-**GUI-приложения:** `firefox` · `telegram-desktop` · `obsidian` · `nautilus` · `sushi` · `file-roller` · `viewnior` · `showtime` · `cmus` · `impression`
+**Приложения:** `firefox` · `telegram-desktop` · `obsidian` · `papers` · `file-roller` · `impression` · `qbittorrent` · `qt6-multimedia` · `gvfs` · `xdg-user-dirs`
 
 **Темизация:** `papirus-icon-theme` · `adw-gtk-theme`
 
-**Network:** `nm-connection-editor` · `networkmanager-openvpn`
+**Сеть и сервисы:** `nm-connection-editor` · `networkmanager-openvpn` · `udiskie` · `sound-theme-freedesktop` · `libnotify`
 
-**Notifications:** `sound-theme-freedesktop` · `libnotify`
-
-**Автомонтирование:** `udiskie`
-
-**База:** `kitty` · `polkit`
+**Железо (по модулям):** `upower`, `power-profiles-daemon` (батарея); `brightnessctl` (подсветка); `ddcutil`, `i2c-tools` (всегда); `bluez`, `bluez-utils`, `blueman` (Bluetooth)
 
 </details>
 
 <details>
-<summary><b>💻 Laptop-only — условно через <code>is_laptop</code> (5 шт)</b></summary>
-
-- `power-profiles-daemon` — режимы энергопотребления
-- `brightnessctl` — управление яркостью
-- `bluez` · `bluez-utils` · `blueman` — Bluetooth-стек
-
-</details>
-
-<details>
-<summary><b>🌐 AUR — через <code>yay-bin</code> (4 шт)</b></summary>
+<summary><b>🌐 AUR — через <code>yay-bin</code></b></summary>
 
 - `vesktop-bin` — Discord-клиент на Electron с патчами
 - `ttf-material-symbols-variable-git` — Material Symbols (variable FILL/weight)
-- `xcursor-pro-hyprcursor` — курсорная тема под hyprcursor
+- `xcursor-pro-hyprcursor` — курсорная тема для hyprcursor
 - `papirus-folders-git` — цветные папки для Papirus-Dark
+
+</details>
+
+<details>
+<summary><b>📦 Пакеты Velora из GitHub releases</b></summary>
+
+- `folio-velora` — файловый менеджер Folio
+- `omatunes-velora` — музыкальный плеер Omatunes
+- `omaview-velora` — просмотрщик изображений и видео Omaview
+- `mnemora` — заметки Markdown Mnemora
+- `papers` — просмотр PDF
 
 </details>
 

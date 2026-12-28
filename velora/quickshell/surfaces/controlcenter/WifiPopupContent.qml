@@ -35,7 +35,7 @@ Item {
     }
 
     readonly property string topGlyph: NetworkStatus.wiredPrimary
-        ? "lan"
+        ? "public"
         : (NetworkStatus.wifiPrimary ? "wifi" : "wifi_off")
 
     readonly property string topTitle: NetworkStatus.wiredPrimary
@@ -541,15 +541,6 @@ Item {
                 color: Theme.selectionForeground
                 font.family: Style.fontFamily
                 font.pixelSize: Math.round(config.wifiSectionFontSize * root.factor)
-            }
-
-            ControlCenterIconButton {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                factor: root.factor
-                glyph: "more_horiz"
-                iconSize: config.wifiIconSize
-                onClicked: root.openSettings()
             }
         }
 

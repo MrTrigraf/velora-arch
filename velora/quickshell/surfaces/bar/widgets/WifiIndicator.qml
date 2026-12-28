@@ -15,13 +15,10 @@ Text {
     // Глиф по состоянию сети: кабель, Wi-Fi или нет связи
     readonly property string glyph: {
         if (NetworkStatus.wiredPrimary)
-            return "lan";
-        if (!NetworkStatus.available)
-            return "signal_wifi_off";
-        if (!NetworkStatus.enabled)
+            return "public";
+        if (!NetworkStatus.available || !NetworkStatus.enabled
+                || !NetworkStatus.connected)
             return "wifi_off";
-        if (!NetworkStatus.connected)
-            return "signal_wifi_0_bar";
 
         const s = NetworkStatus.signalStrength;
         if (s >= 0.75)

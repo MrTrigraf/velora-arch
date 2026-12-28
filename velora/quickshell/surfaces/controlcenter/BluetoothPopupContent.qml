@@ -1,4 +1,4 @@
-// Содержимое страницы Bluetooth: текущее устройство, список, настройки.
+// Содержимое страницы Bluetooth: текущее устройство и список устройств.
 // Оформление страницы — в ControlCenterContent.
 import QtQuick
 import Quickshell
@@ -128,8 +128,7 @@ Item {
         anchors.topMargin: root.gap
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: settingsBlock.top
-        anchors.bottomMargin: root.gap
+        anchors.bottom: parent.bottom
 
         Item {
             id: middleHeader
@@ -321,76 +320,4 @@ Item {
         }
     }
 
-    // ==== Настройки Bluetooth ====
-    Rectangle {
-        id: settingsBlock
-
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: Math.round(config.bluetoothBottomHeight * root.factor)
-        radius: config.bluetoothRowRadius
-        color: settingsHover.hovered
-            ? Qt.lighter(Theme.selectionBackground, 1.15)
-            : Theme.selectionBackground
-
-        Behavior on color {
-            ColorAnimation { duration: Style.animation(100) }
-        }
-
-        Text {
-            id: settingsIcon
-
-            anchors.left: parent.left
-            anchors.leftMargin: Math.round(10 * root.factor)
-            anchors.verticalCenter: parent.verticalCenter
-            text: "settings"
-            color: Theme.selectionForeground
-            font.family: Style.iconFamily
-            font.pixelSize: Math.round(config.bluetoothIconSize * root.factor)
-            font.variableAxes: ({
-                "FILL": 0,
-                "wght": 400,
-                "GRAD": 0,
-                "opsz": 24
-            })
-        }
-
-        Text {
-            anchors.left: settingsIcon.right
-            anchors.leftMargin: Math.round(8 * root.factor)
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Настройки Bluetooth"
-            color: Theme.foreground
-            font.family: Style.fontFamily
-            font.pixelSize: Math.round(config.bluetoothRowFontSize * root.factor)
-        }
-
-        Text {
-            anchors.right: parent.right
-            anchors.rightMargin: Math.round(10 * root.factor)
-            anchors.verticalCenter: parent.verticalCenter
-            text: "chevron_right"
-            color: Theme.selectionForeground
-            font.family: Style.iconFamily
-            font.pixelSize: Math.round(config.bluetoothIconSize * root.factor)
-            font.variableAxes: ({
-                "FILL": 0,
-                "wght": 400,
-                "GRAD": 0,
-                "opsz": 24
-            })
-        }
-
-        HoverHandler {
-            id: settingsHover
-            cursorShape: Qt.PointingHandCursor
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.openSettings()
-        }
-    }
 }

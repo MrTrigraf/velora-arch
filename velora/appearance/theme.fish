@@ -28,10 +28,8 @@ set -g THEME_SCRIPT $script
 
 # Производные файлы: _theme_set откатывает их при сбое генератора.
 # Новый генератор добавляет свой выходной файл сюда.
-# hypr/wallpaper.lua — генератора пока нет; файл может отсутствовать.
 set -g THEME_DERIVED_FILES \
     $VELORA_ROOT/hypr/theme.lua \
-    $VELORA_ROOT/hypr/wallpaper.lua \
     $VELORA_ROOT/hyprlock/theme.colors \
     $VELORA_ROOT/hyprlock/wallpaper.conf \
     $VELORA_ROOT/btop/themes/velora.theme \

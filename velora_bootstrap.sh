@@ -164,6 +164,9 @@ PACMAN_PKGS=(
   # Запись дисков
   impression
 
+  # Кэш pacman: чистка старых версий пакетов
+  pacman-contrib
+
   # Прочее
   qbittorrent
 )
@@ -358,6 +361,27 @@ yay -S --needed --noconfirm "${AUR_PKGS[@]}"
 # === 5. Включение сервисов ===
 # PipeWire — всегда (аудио-стек, user-сервисы).
 systemctl --user enable --now pipewire pipewire-pulse wireplumber
+
+# Чистка кэша pacman: хранить текущую версию пакета и одну предыдущую.
+# paccache.timer запускается раз в неделю.
+PACMAN_CONTRIB_CONF="/etc/conf.d/pacman-contrib"
+if [ ! -f "$PACMAN_CONTRIB_CONF" ]; then
+  echo "[pacman] создаю $PACMAN_CONTRIB_CONF с PACCACHE_ARGS='-k2'"
+  sudo tee "$PACMAN_CONTRIB_CONF" > /dev/null <<'EOF'
+PACCACHE_ARGS='-k2'
+EOF
+elif grep -qE "^[[:space:]]*PACCACHE_ARGS=['\"]?-k2['\"]?[[:space:]]*$" "$PACMAN_CONTRIB_CONF"; then
+  echo "  [pacman] PACCACHE_ARGS='-k2' уже установлен"
+else
+  echo "[pacman] настраиваю PACCACHE_ARGS='-k2' в $PACMAN_CONTRIB_CONF"
+  sudo cp "$PACMAN_CONTRIB_CONF" "$PACMAN_CONTRIB_CONF.bak.$STAMP"
+  if grep -qE '^[[:space:]]*#?[[:space:]]*PACCACHE_ARGS[[:space:]]*=' "$PACMAN_CONTRIB_CONF"; then
+    sudo sed -i -E "s/^[[:space:]]*#?[[:space:]]*PACCACHE_ARGS[[:space:]]*=.*/PACCACHE_ARGS='-k2'/" "$PACMAN_CONTRIB_CONF"
+  else
+    printf "%s\n" "PACCACHE_ARGS='-k2'" | sudo tee -a "$PACMAN_CONTRIB_CONF" > /dev/null
+  fi
+fi
+sudo systemctl enable --now paccache.timer
 
 # upower и power-profiles-daemon — только при батарее (system-сервисы).
 if has_battery; then

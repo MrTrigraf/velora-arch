@@ -1,5 +1,5 @@
 // Окно Control Center внутри бара.
-// Только внешний вид: кнопки показывают состояние, но действий не выполняют.
+// Блоки, плеер, уведомления и попапы; действия выполняют обработчики.
 // Внешние размеры окна берутся из theme/Style.qml, внутренние — из
 // ControlCenterConfig.qml рядом.
 import QtQuick
@@ -92,11 +92,13 @@ Item {
             root.showPage(name);
     }
 
-    // Открыть попап одного уведомления, закрыв остальные
+    // Открыть попап одного уведомления, закрыв остальные.
+    // Живое уведомление заменяем снимком: оно может истечь,
+    // пока попап открыт.
     function openNotification(item) {
         if (item === null || item === undefined)
             return;
-        root.notificationItem = item;
+        root.notificationItem = Notifications.snapshotOf(item);
         root.displayOpened = false;
         root.wifiOpened = false;
         root.bluetoothOpened = false;
@@ -105,19 +107,6 @@ Item {
         root.powerExpanded = false;
         root.notificationOpened = true;
     }
-
-    // Заявка из лаунчера в баре: открыть попап при открытии Control Center
-    function consumePendingNotification() {
-        if (!ControlCenterState.opened)
-            return;
-        const pending = ControlCenterState.pendingNotification;
-        if (pending === null || pending === undefined)
-            return;
-        ControlCenterState.pendingNotification = null;
-        root.openNotification(pending);
-    }
-
-    Component.onCompleted: root.consumePendingNotification()
 
     onWifiOpenedChanged: NetworkStatus.setScanning(root.wifiOpened)
     onBluetoothOpenedChanged: {
@@ -158,7 +147,7 @@ Item {
         - root.sectionGap - root.soundHeight
         - root.sectionGap)
 
-    // Живые уведомления и сохранённые critical, без повторов.
+    // Живые уведомления и архив, без повторов.
     // Живые идут от новых к старым, история уже в этом порядке.
     readonly property var notificationItems: {
         const result = [];
@@ -180,7 +169,7 @@ Item {
 
     // Сеть: значок по типу подключения, подпись под Wi-Fi
     readonly property string networkGlyph: NetworkStatus.wiredPrimary
-        ? "lan"
+        ? "public"
         : (NetworkStatus.wifiPrimary ? "wifi" : "wifi_off")
 
     readonly property string networkSubtitle: {
@@ -225,14 +214,7 @@ Item {
                 root.powerOpened = false;
                 root.powerExpanded = false;
                 root.notificationOpened = false;
-            } else {
-                root.consumePendingNotification();
             }
-        }
-
-        // Заявка пришла, когда Control Center уже открыт
-        function onPendingNotificationChanged() {
-            root.consumePendingNotification();
         }
     }
 
@@ -915,7 +897,7 @@ Item {
         factor: root.factor
     }
 
-    // ==== Уведомления: живые и сохранённые critical ====
+    // ==== Уведомления: живые и архив ====
     Rectangle {
         id: notificationsBlock
 
@@ -1068,8 +1050,7 @@ Item {
                         onClicked: {
                             if (!rowSummary.truncated && !rowBody.truncated)
                                 return;
-                            root.notificationItem = notificationRow.entry;
-                            root.notificationOpened = true;
+                            root.openNotification(notificationRow.entry);
                         }
                     }
 
@@ -1164,8 +1145,7 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                root.notificationItem = notificationRow.entry;
-                                root.notificationOpened = true;
+                                root.openNotification(notificationRow.entry);
                             }
                         }
                     }

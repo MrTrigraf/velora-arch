@@ -12,6 +12,8 @@ import qs.surfaces.bar
 import qs.theme
 
 ShellRoot {
+    id: root
+
     // Сервер уведомлений должен стартовать вместе с оболочкой,
     // а не при первом открытии Control Center
     readonly property var notifications: Notifications
@@ -29,8 +31,114 @@ ShellRoot {
     // Ночной режим: hyprsunset, состояние в JSON
     readonly property var nightMode: NightMode
 
+    // Профиль питания создаётся сразу: политика «от сети — performance»
+    // должна применяться при старте сессии, а не при открытии Control Center
+    readonly property var powerStatus: PowerStatus
+
     // Привязка workspace 1–5 / 6–10 к выбранному главному монитору
     readonly property var workspaceMonitors: WorkspaceMonitors
+
+    // ==== Обои ====
+    // Очередь выходов: "" — все выходы, имя — только этот выход
+    property var wallpaperQueue: []
+    property string wallpaperCurrent: ""
+    property bool wallpaperRunning: false
+    property int wallpaperAttempts: 0
+    readonly property int wallpaperMaxAttempts: 12
+    // При hotplug события monitoradded и monitoraddedv2 приходят парой
+    property var pendingHotplugOutputs: []
+    property bool pendingHotplugAll: false
+
+    function enqueueWallpaper(output) {
+        if (Theme.wallpaperPath === "")
+            return;
+        const name = String(output || "").trim();
+        let queue = root.wallpaperQueue.slice();
+        if (name === "") {
+            // Применение ко всем выходам заменяет ожидающие точечные заявки
+            queue = [""];
+        } else if (queue.indexOf("") < 0 && queue.indexOf(name) < 0) {
+            queue.push(name);
+        }
+        root.wallpaperQueue = queue;
+        root.runWallpaper();
+    }
+
+    function runWallpaper() {
+        if (root.wallpaperRunning || wallpaperRetryTimer.running
+                || root.wallpaperQueue.length === 0)
+            return;
+        const queue = root.wallpaperQueue.slice();
+        root.wallpaperCurrent = queue[0];
+        root.wallpaperQueue = queue.slice(1);
+        root.wallpaperAttempts = 0;
+        root.wallpaperRunning = true;
+        root.execWallpaper();
+    }
+
+    function execWallpaper() {
+        if (Theme.wallpaperPath === "") {
+            root.wallpaperRunning = false;
+            root.wallpaperCurrent = "";
+            return;
+        }
+        const args = ["awww", "img"];
+        if (root.wallpaperCurrent !== "")
+            args.push("-o", root.wallpaperCurrent);
+        args.push("--transition-type", "fade",
+            "--transition-duration", "0.4",
+            "--transition-fps", "60",
+            Theme.wallpaperPath);
+        wallpaperProc.exec(args);
+    }
+
+    function finishWallpaper(exitCode) {
+        root.wallpaperRunning = false;
+        if (exitCode === 0) {
+            root.wallpaperAttempts = 0;
+            root.wallpaperCurrent = "";
+            root.runWallpaper();
+            return;
+        }
+        root.wallpaperAttempts += 1;
+        if (root.wallpaperAttempts < root.wallpaperMaxAttempts) {
+            wallpaperRetryTimer.restart();
+            return;
+        }
+        const error = wallpaperError.text.trim();
+        console.warn("[wallpaper] не удалось применить обои к",
+            root.wallpaperCurrent === "" ? "всем выходам"
+                : root.wallpaperCurrent,
+            "после", root.wallpaperMaxAttempts, "попыток, код", exitCode,
+            error !== "" ? error : "");
+        root.wallpaperAttempts = 0;
+        root.wallpaperCurrent = "";
+        root.runWallpaper();
+    }
+
+    function monitorNameFromEvent(event) {
+        const data = String(event.data || "").trim();
+        if (event.name === "monitoraddedv2") {
+            const parts = data.split(",");
+            return parts.length >= 2 ? parts[1].trim() : "";
+        }
+        return data.split(",")[0].trim();
+    }
+
+    // Пауза перед применением: новый монитор ещё не готов в awww
+    function scheduleMonitorWallpaper(event) {
+        const name = root.monitorNameFromEvent(event);
+        if (name === "") {
+            root.pendingHotplugAll = true;
+        } else {
+            let list = root.pendingHotplugOutputs.slice();
+            if (list.indexOf(name) < 0) {
+                list.push(name);
+                root.pendingHotplugOutputs = list;
+            }
+        }
+        wallpaperHotplugTimer.restart();
+    }
 
     // Окно обоев и тем
     IpcHandler {
@@ -202,7 +310,12 @@ ShellRoot {
     }
     // lastIpcObject заполняется только после refreshMonitors().
     // Один вызов может потеряться: на старте модуль Hyprland ещё не подключён.
-    Component.onCompleted: Hyprland.refreshMonitors()
+    Component.onCompleted: {
+        Hyprland.refreshMonitors();
+        // Кэш awww есть не у всех выходов: на чистой установке обои
+        // нужно применить явно после старта оболочки.
+        root.enqueueWallpaper("");
+    }
 
     // Повторяем запрос, пока мониторы не получат физические размеры.
     // Останавливается, когда данные пришли или после 12 попыток.
@@ -244,33 +357,58 @@ ShellRoot {
         }
     }
 
-    // Новый монитор не всегда получает обои сам: awww создаёт слой
-    // для существующих выходов. Повторяем установку после hotplug.
+    // Новый монитор не имеет кэша awww: после hotplug ждём готовности
+    // выхода и применяем обои точечно. При ошибке повторяем попытку.
     Connections {
         target: Hyprland
 
         function onRawEvent(event) {
-            if (event.name === "monitoradded")
-                wallpaperTimer.restart();
+            if (event.name === "monitoradded"
+                    || event.name === "monitoraddedv2")
+                root.scheduleMonitorWallpaper(event);
         }
     }
 
     Timer {
-        id: wallpaperTimer
+        id: wallpaperHotplugTimer
+        interval: 1000
+        repeat: false
 
+        onTriggered: {
+            const outputs = root.pendingHotplugOutputs.slice();
+            const all = root.pendingHotplugAll;
+            root.pendingHotplugOutputs = [];
+            root.pendingHotplugAll = false;
+            if (all || outputs.length !== 1)
+                root.enqueueWallpaper("");
+            else
+                root.enqueueWallpaper(outputs[0]);
+        }
+    }
+
+    Timer {
+        id: wallpaperRetryTimer
         interval: 500
         repeat: false
+
         onTriggered: {
-            if (Theme.wallpaperPath !== "") {
-                Quickshell.execDetached([
-                    "awww", "img",
-                    "--transition-type", "fade",
-                    "--transition-duration", "0.4",
-                    "--transition-fps", "60",
-                    Theme.wallpaperPath
-                ]);
-            }
+            root.wallpaperRunning = true;
+            root.execWallpaper();
         }
+    }
+
+    Process {
+        id: wallpaperProc
+        command: []
+
+        stdout: StdioCollector {
+            id: wallpaperStdout
+        }
+        stderr: StdioCollector {
+            id: wallpaperError
+        }
+
+        onExited: (exitCode) => root.finishWallpaper(exitCode)
     }
 
     // Защита от простоя привязана к отдельной поверхности, а не к бару:

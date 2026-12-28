@@ -42,6 +42,7 @@ Singleton {
     property var activePidTask: null
 
     // sender-pid -> { group, reason, at }; TTL 30 секунд
+    readonly property int pidCacheTtl: 30000
     property var pidCache: ({})
 
     // exe path -> bool: есть ли для него desktop entry.
@@ -74,10 +75,6 @@ Singleton {
     readonly property int currentGroup: root.groupFor(root.current)
     readonly property color currentColor: root.colorForGroup(root.currentGroup)
     readonly property int currentDisplayTime: root.displayTimeFor(root.currentGroup)
-
-    // Текущее уведомление критическое: рамка окна красная
-    readonly property bool currentCritical: root.current !== null
-        && root.current.urgency === NotificationUrgency.Critical
 
     // Записи прошлых и закрытых уведомлений
     readonly property var history: state.records
@@ -344,7 +341,7 @@ Singleton {
         if (pid > 0) {
             const cached = root.pidCache[String(pid)];
             if (cached !== undefined
-                    && Date.now() - cached.at < 30000) {
+                    && Date.now() - cached.at < root.pidCacheTtl) {
                 root.applyClassification(notification, cached.group,
                     cached.reason);
                 return;
@@ -371,6 +368,18 @@ Singleton {
                 return list[i];
         }
         return null;
+    }
+
+    // Запись результата PID-проверки с удалением устаревших записей
+    function cachePidResult(pid, group, reason) {
+        const now = Date.now();
+        const next = {};
+        for (const key in root.pidCache) {
+            if (now - root.pidCache[key].at < root.pidCacheTtl)
+                next[key] = root.pidCache[key];
+        }
+        next[String(pid)] = { group: group, reason: reason, at: now };
+        root.pidCache = next;
     }
 
     function startPidLookup() {
@@ -409,26 +418,12 @@ Singleton {
                     }
                 }
             }
-            const next = Object.assign({}, root.pidCache);
-            next[String(task.pid)] = {
-                group: group, reason: reason, at: Date.now()
-            };
-            root.pidCache = next;
+            root.cachePidResult(task.pid, group, reason);
             const notification = root.liveForId(task.id);
             if (notification !== null) {
-                root.applyClassification(notification, group, reason);
-            } else {
-                const cached = Object.assign({}, root.classifications);
-                cached[task.id] = { group: group, reason: reason };
-                root.classifications = cached;
-                root.classificationRevision += 1;
-                console.debug("[notifications] class id=" + task.id
-                    + " app=" + task.appName
-                    + " category=" + task.category
-                    + " desktop=" + task.desktopEntry
-                    + " pid=" + task.pid
-                    + " group=" + root.groupName(group)
-                    + " reason=" + reason);
+                // Пока шла проверка, поля могли измениться (замена,
+                // подсказки). Повторная классификация выберет актуальный слой.
+                root.classify(notification);
             }
         }
         Qt.callLater(root.startPidLookup);
@@ -672,6 +667,9 @@ Singleton {
     function iconSource(entry) {
         if (entry === null || entry === undefined)
             return "";
+        // Снимок для попапа хранит уже разрешённый источник значка
+        if (entry.iconUri !== undefined)
+            return entry.iconUri;
         const image = String(entry.image || "");
         // image://qsimage — временный провайдер живого уведомления.
         // В записи истории он уже недоступен: берём appIcon.
@@ -764,6 +762,40 @@ Singleton {
                 return true;
         }
         return false;
+    }
+
+    // Снимок записи для попапа полного текста: живое уведомление может
+    // истечь, пока попап открыт. Запись истории уже неизменяемая.
+    function snapshotOf(entry) {
+        if (entry === null || entry === undefined)
+            return null;
+        if (entry.notificationId !== undefined)
+            return entry;
+        // image://qsimage живёт только пока живо уведомление.
+        // Снимок берёт постоянный запасной значок.
+        const image = String(entry.image || "");
+        let iconUri = root.iconSource(entry);
+        if (image.indexOf("image://qsimage/") === 0) {
+            iconUri = root.iconSource({
+                appIcon: entry.appIcon,
+                desktopEntry: entry.desktopEntry
+            });
+        }
+        return {
+            notificationId: entry.id,
+            appName: entry.appName,
+            appIcon: entry.appIcon,
+            desktopEntry: entry.desktopEntry,
+            summary: entry.summary,
+            body: entry.body,
+            group: root.groupFor(entry),
+            groupReason: root.reasonFor(entry),
+            urgency: entry.urgency,
+            category: root.categoryOf(entry),
+            senderPid: root.senderPidOf(entry),
+            image: entry.image,
+            iconUri: iconUri
+        };
     }
 
     // Действие по умолчанию: D-Bus-идентификатор "default"
@@ -984,11 +1016,23 @@ Singleton {
         }
     }
 
+    // Замена уведомления меняет несколько полей подряд. Пишем JSON
+    // не чаще раза в 250 мс, а не на каждое поле.
+    Timer {
+        id: historyWriteTimer
+        interval: 250
+        repeat: false
+        onTriggered: historyFile.writeAdapter()
+    }
+
     FileView {
         id: historyFile
         path: Quickshell.statePath("notification-history.json")
         watchChanges: false
-        onAdapterUpdated: writeAdapter()
+        onAdapterUpdated: {
+            if (!historyWriteTimer.running)
+                historyWriteTimer.start();
+        }
 
         JsonAdapter {
             id: state
