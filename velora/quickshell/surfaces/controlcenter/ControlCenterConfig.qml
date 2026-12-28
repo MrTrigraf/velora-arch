@@ -115,7 +115,6 @@ QtObject {
     // Попап Bluetooth
     readonly property int bluetoothGap: 6
     readonly property int bluetoothTopHeight: 40
-    readonly property int bluetoothBottomHeight: 30
     readonly property int bluetoothRowHeight: 22
     readonly property int bluetoothRowRadius: 5
     readonly property int bluetoothRowFontSize: 10

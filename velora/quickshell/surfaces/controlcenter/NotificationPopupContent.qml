@@ -66,8 +66,11 @@ Item {
                     ? root.entry.summary : ""
                 color: root.groupColor
                 textFormat: Text.PlainText
-                // Wrap, как в теле: длинное название переносится, а не режется
+                // Wrap, как в теле: длинное название переносится, а не режется.
+                // Больше двух строк запрещено: заголовок не должен вытеснять тело.
                 wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
                 font.family: Style.fontFamily
                 font.bold: true
                 font.pixelSize: Math.round(
@@ -114,8 +117,11 @@ Item {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
             onWheel: (event) => {
-                const delta = event.pixelDelta.y !== 0
-                    ? event.pixelDelta.y : event.angleDelta.y;
+                // pixelDelta тачпада уже в пикселях. angleDelta колеса
+                // задан в 1/8 градуса: один щелчок 120 -> шаг 40 px.
+                let delta = event.pixelDelta.y;
+                if (delta === 0)
+                    delta = event.angleDelta.y / 3;
                 const maxY = Math.max(0,
                     bodyScroll.contentHeight - bodyScroll.height);
                 bodyScroll.contentY = Math.max(0,

@@ -5,7 +5,8 @@
 #
 #  Запускается user-таймером раз в 5 минут (failed-units-check.timer).
 #  Сравнивает текущий список failed с предыдущим (хранится в
-#  ~/.cache/quickshell/failed-units-state); для новых юнитов шлёт
+#  $XDG_STATE_HOME/velora/failed-units-state, по умолчанию
+#  ~/.local/state/velora/failed-units-state); для новых юнитов шлёт
 #  уведомление через notify-send с urgency=critical → попадает в
 #  Critical-tier нашего NotificationServer.
 #
@@ -18,12 +19,20 @@
 #  отсутствии модулей). Спамить ими каждые 5 минут не надо. Если
 #  такой юнит вылечишь — baseline обновится автоматически.
 #
-#  Сброс: rm ~/.cache/quickshell/failed-units-state — следующий запуск
+#  Сброс: rm $XDG_STATE_HOME/velora/failed-units-state (по умолчанию
+#  ~/.local/state/velora/failed-units-state) — следующий запуск
 #  пересоберёт baseline.
 # ════════════════════════════════════════════════════════════════════
 
-set state_file "$HOME/.cache/quickshell/failed-units-state"
-mkdir -p (dirname $state_file)
+# Состояние Velora хранится в XDG state, а не в кэше Quickshell.
+set -l state_dir
+if set -q XDG_STATE_HOME; and test -n "$XDG_STATE_HOME"
+    set state_dir "$XDG_STATE_HOME/velora"
+else
+    set state_dir "$HOME/.local/state/velora"
+end
+set state_file "$state_dir/failed-units-state"
+mkdir -p "$state_dir"
 
 # Собираем текущий список failed-юнитов: system + user.
 # Формат строки в state-файле: "<scope>:<name>", по одной на строку.
